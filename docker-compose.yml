@@ -3,8 +3,6 @@ services:
     build: .
     image: pack-or-chase:latest
     hostname: sco
-    ports:
-      - "1972:1972"
     environment:
       # weather source: the mock container below; "nws" for live weather.gov; empty for the recorded file
       - WEATHER_URL=http://weather:8080

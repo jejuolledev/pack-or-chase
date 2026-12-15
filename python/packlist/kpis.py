@@ -13,7 +13,7 @@ def dashboard(w, as_of, on):
         "units_that_can_ship": total["can_ship"],
         "expiring_within_3_weeks_pct": round(100 * total["too_soon"] / total["on_hand"], 1),
         "expired_pct": round(100 * total["expired"] / total["on_hand"], 1),
-        "open_orders": len(open_orders),
+        "orders_not_closed": len(open_orders),
         "late_orders": len(late),
         "late_orders_on_a_truck": sum(k not in in_building for k in late),
         "late_orders_in_the_building": sum(k in in_building for k in late),

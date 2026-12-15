@@ -39,7 +39,7 @@ ClassMethod NextLot() As %Status
     return ..Send(res."__getitem__"(0), res."__getitem__"(1))
 }
 
-/// Task 1. On-time delivery per supplier, counted against the purchase order date and against the supplier's own promise, plus the same split read from SCO's SupplyShipmentCube.
+/// Task 1. On-time delivery per supplier, counted against the delivery date requested on the purchase order and against the supplier's own promise, plus the same split read from SCO's SupplyShipmentCube.
 ClassMethod Suppliers() As %Status
 {
     return ..Send(..Svc().suppliers())

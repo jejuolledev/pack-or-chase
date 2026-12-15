@@ -171,10 +171,10 @@ def chase_list(w, model, as_of, on):
         rows.append({
             "shipment": key, "po": items[0].po, "supplier": items[0].supplier,
             "carries": {i.product: i.qty for i in items if i.product in parts},
-            "eta": items[0].eta, "days_overdue": max(0, (as_of - items[0].eta).days),
+            "eta": items[0].eta, "days_overdue": max(0, (on - items[0].eta).days),
             "plan_on": planned, "has_precedent": known, "frees": len(freed),
             "value": round(sum(s.unit_value for s in freed), 2)})
-    rows.sort(key=lambda r: (-r["frees"], -min(r["days_overdue"], 1),
+    rows.sort(key=lambda r: (-r["frees"], -r["days_overdue"],
                              -sum(r["carries"].values()), r["shipment"]))
     return rows
 

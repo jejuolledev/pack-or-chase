@@ -53,8 +53,8 @@ def monday_list(w, as_of, on, end, weather=None, zones=None):
             "verb": "CHASE", "title": f"{len(blocked)} baskets are waiting for "
                                       + ", ".join(w.names[p] for p in sorted(short)),
             "why": "Short by " + ", ".join(f"{q:.0f} {w.names[p]}" for p, q in sorted(short.items()))
-                   + f". Look on the dock first: {sum(c['plan_on'] <= on for c in calls)} deliveries that carry "
-                     "them should be here by today, going by each supplier's record.",
+                   + f". {sum(c['plan_on'] <= on for c in calls)} deliveries that carry them should be on the dock "
+                     "by today, going by each supplier's record. Call the most overdue first.",
             "baskets": len(blocked), "value": round(sum(s.unit_value for s, _ in blocked), 2),
             "short": short, "calls": calls, "records": sorted({s.order for s, _ in blocked}),
             "options": [
@@ -87,8 +87,10 @@ def monday_list(w, as_of, on, end, weather=None, zones=None):
                 "verb": "COVER",
                 "title": f"Damp air is coming {first['starts']:%A, %b %d}: {len(wave)} storage zones at risk",
                 "why": f"Outside air would take the zones below over {humidity.RH_LIMIT:.0f}% humidity. "
-                       "Cover or move what is listed, and keep the dock doors shut.",
-                "zones": [{k: a[k] for k in ("zone", "name", "starts", "ends", "hours", "peak_rh")} for a in wave],
+                       "Cover or move the parts listed for each zone, and keep the dock doors shut.",
+                "zones": [dict({k: a[k] for k in ("zone", "name", "starts", "ends", "hours", "peak_rh")},
+                               units=sum(l.qty for l in hit if l.product in a["products"]),
+                               parts=sorted(a["products"])) for a in wave],
                 "units_at_risk": sum(l.qty for l in hit), "records": [l.uid for l in hit]})
 
     gaps = plan.run_out(w, model, as_of, on, end)

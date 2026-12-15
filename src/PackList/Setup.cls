@@ -39,7 +39,7 @@ ClassMethod DefineKPIs()
 {
     do ..FakeHttp()
     set late = {"name":"SupplierLateDeliveries","label":"Late supplier deliveries (%)",
-        "description":"Delivered supply shipments that arrived more than 8 hours after the date on the purchase order",
+        "description":"Delivered supply shipments that arrived after the delivery date requested on the purchase order",
         "type":"DeepSee","status":"Active","baseObject":"SupplyShipment","issueKpi":false,
         "watchingThreshold":10,"warningThreshold":30,"defaultIssueSeverity":2,
         "deepseeKpiSpec":{"cube":"SupplyShipmentCube","namespace":"SC","valueType":"percentage",
@@ -47,7 +47,7 @@ ClassMethod DefineKPIs()
             "kpiConditions":["[actualVsRequestedDelivery].[status].&[Late]"],
             "kpiDimensions":[{"name":"supplier","label":"Supplier","cubeDimension":"[supplier].[name]"}]}}
     set open = {"name":"OpenSupplyShipmentsPastRequest","label":"Open supply shipments past the PO date (%)",
-        "description":"Shipments still on the road whose ETA is more than 8 hours after the date on the purchase order",
+        "description":"Shipments still on the road whose ETA is after the delivery date requested on the purchase order",
         "type":"DeepSee","status":"Active","baseObject":"SupplyShipment","issueKpi":false,
         "watchingThreshold":10,"warningThreshold":30,"defaultIssueSeverity":2,
         "deepseeKpiSpec":{"cube":"SupplyShipmentCube","namespace":"SC","valueType":"percentage",

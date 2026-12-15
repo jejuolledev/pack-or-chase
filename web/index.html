@@ -43,7 +43,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .lot select,.lot input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:4px}
 footer{margin-top:26px;color:var(--soft);font-size:14px}footer a{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:820px){.desk,.two{grid-template-columns:minmax(0,1fr)}.todo{border-right:0;border-bottom:1px solid var(--line)}.board{grid-template-columns:1fr 1fr}.board>div:nth-child(odd){border-left:0}.board>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:820px){.desk,.two{grid-template-columns:minmax(0,1fr)}.todo{border-right:0;border-bottom:1px solid var(--line)}.board{grid-template-columns:1fr 1fr}.board>div:nth-child(odd){border-left:0}.board>div:nth-child(n+3){border-top:1px solid var(--line)}.scroll{max-height:none}}
 </style>
 </head>
 <body>
@@ -61,7 +61,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US');
 const usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
-const day=s=>new Date(s.slice(0,10)+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const day=s=>{const d=new Date(s.slice(0,10)+'T12:00'),o={weekday:'short',month:'short',day:'numeric'};if(D&&D.on&&s.slice(0,4)!==D.on.slice(0,4))o.year='numeric';return d.toLocaleDateString('en-US',o)};
 const hour=s=>new Date(s.replace(' ','T')).toLocaleTimeString('en-US',{hour:'numeric'});
 let D;
 const name=id=>D.names[id]||id;
@@ -70,31 +70,31 @@ function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.m
 const load=o=>Object.entries(o).map(([p,q])=>num(q)+' '+esc(name(p))).join('<br>');
 function detail(t){
   let h=`<h2>${esc(t.title)}</h2><p class="why">${esc(t.why)}</p>`;
-  if(t.verb==='PACK')h+='<h3>Pick list, oldest usable lot first</h3>'+table([['Part'],['Lot'],['Take','n']],t.pick_list.map(p=>[esc(name(p.product)),esc(p.lot.slice(0,8)),num(p.qty)]));
-  if(t.calls)h+='<h3>Who to call first</h3>'+table([['Supplier'],['On the truck'],['ETA'],['Baskets it frees','n']],t.calls.slice(0,3).map(c=>[esc(name(c.supplier)),load(c.carries),day(c.eta)+(c.days_overdue?`<br>${c.days_overdue} days overdue`:''),c.frees]));
+  if(t.verb==='PACK')h+='<h3>Baskets to pack</h3>'+table([['Basket'],['Count','n']],Object.entries(t.by_product).sort((a,b)=>b[1]-a[1]).map(([p,n])=>[esc(name(p)),n]))+'<h3>Pick list, oldest usable lot first</h3>'+table([['Part'],['Lot'],['Take','n']],t.pick_list.map(p=>[esc(name(p.product)),esc(p.lot.slice(0,8)),num(p.qty)]));
+  if(t.calls)h+='<h3>Should be on the dock by today, most overdue first</h3>'+table([['Supplier'],['On the truck'],['ETA'],['Baskets it frees','n']],t.calls.filter(c=>c.plan_on<=D.on).map(c=>[esc(name(c.supplier)),load(c.carries),day(c.eta)+(c.days_overdue?`<br>${c.days_overdue} day${c.days_overdue>1?'s':''} overdue`:''),c.frees]));
   if(t.options)h+='<h3>Two ways to share what is left</h3>'+table([['Option'],['Baskets today','n'],['Order value','n']],t.options.map(o=>[esc(o.name)+(o.recommended?' (suggested)':''),o.baskets,usd(o.value)]));
   if(t.deliveries)h+='<h3>Ask these suppliers for a new date</h3>'+table([['Supplier'],['On the truck'],['Was due']],t.deliveries.map(d=>[esc(name(d.supplier)),load(d.carries),day(d.eta)]));
-  if(t.verb==='COVER')h+=`<h3>Zones, earliest first</h3>`+table([['Zone'],['Over the limit from'],['Hours','n'],['Peak','n']],t.zones.map(z=>[esc(z.name),day(z.starts)+', '+hour(z.starts),z.hours,z.peak_rh+'%']))+`<p>${num(t.units_at_risk)} units that can still ship are stored there.</p>`+(D.weather==='recorded'?'<p class="note">Weather shown: hours recorded in December 2025 at Harrisburg airport, replayed on this calendar. Storage zones are sample data.</p>':'');
+  if(t.verb==='COVER')h+=`<h3>Zones, earliest first</h3>`+table([['Zone'],['Over the limit from'],['Hours','n'],['Peak','n'],['Parts stored there'],['Units','n']],t.zones.map(z=>[esc(z.name),day(z.starts)+', '+hour(z.starts),z.hours,z.peak_rh+'%',z.parts.map(p=>esc(name(p))).join(', '),num(z.units)]))+(D.weather==='recorded'?'<p class="note">Weather shown: hours recorded in December 2025 at Harrisburg airport, replayed on this calendar. Storage zones are sample data.</p>':'');
   if(t.parts)h+='<h3>First day short</h3>'+table([['Part'],['From'],['Short by end of January','n']],Object.entries(t.parts).map(([p,g])=>[esc(name(p)),day(g.first_gap),num(g.short)]));
-  if(t.verb==='PULL'&&D.blind_spots.length)h+='<h3>Parts the stock count makes look safe</h3>'+table([['Part'],['On hand','n'],['Reorder at','n'],['Can ship','n']],D.blind_spots.map(b=>[esc(name(b.product)),num(b.on_hand),num(b.reorder_at),num(b.can_ship)]));
-  h+=`<p class="note" style="margin-top:14px">${t.records.length} source records behind this line. SCO issue <code>${esc(t.issue||'')}</code> <span class="state ${esc(t.issue_status)}">${esc(t.issue_status)}</span></p>`;
+  if(t.verb==='PULL'&&D.blind_spots.length)h+='<h3>Parts that look safe on paper</h3>'+table([['Part'],['On hand','n'],['Reorder at','n'],['Can ship','n']],D.blind_spots.map(b=>[esc(name(b.product)),num(b.on_hand),num(b.reorder_at),num(b.can_ship)]));
+  h+=`<p class="note" style="margin-top:14px">Records in SCO: ${t.records.length}. Issue <code>${esc(t.issue||'')}</code> <span class="state ${esc(t.issue_status)}">${esc(t.issue_status)}</span></p>`;
   if(t.issue&&t.issue_status!=='closed')h+=`<form class="act" onsubmit="return done(event,'${esc(t.issue)}')"><input id="note" aria-label="Note for the issue" placeholder="What you did, for example: called Cocoa Ridge, truck at 2 pm"><button>Mark done in SCO</button></form>`;
   return h}
 async function done(e,uid){e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='Saving';
   const r=await fetch(`api/issues/${encodeURIComponent(uid)}/close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:$('note').value})});
   if(!r.ok){b.disabled=false;b.textContent='Mark done in SCO';alert('The issue was not closed (HTTP '+r.status+'). Try again.');return false}
   const t=D.todo.find(x=>x.issue===uid);t.issue_status='closed';draw(D,D.todo.indexOf(t));return false}
-function show(i){[...$('todo').querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-current',n===i));$('detail').innerHTML=detail(D.todo[i])}
+function show(i,tap){[...$('todo').querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-current',n===i));$('detail').innerHTML=detail(D.todo[i]);if(tap&&matchMedia('(max-width:820px)').matches)$('detail').scrollIntoView({block:'start'})}
 function draw(d,first=0){D=d;const k=d.kpis;
   $('when').textContent=`Plan for ${day(d.on)}. Stock and orders as of ${day(d.as_of)}. Weather: ${({mock:'mock feed',live:'weather.gov',recorded:'recorded hours'})[d.weather]||d.weather}.`;
-  if(d.supplier_kpi&&d.supplier_kpi.rows){const tot=d.supplier_kpi.rows.reduce((a,r)=>[a[0]+r.values[2],a[1]+r.values.reduce((x,y)=>x+y,0)],[0,0]);$('kpi').textContent=`From SCO's SupplyShipmentCube: ${num(tot[0])} of ${num(tot[1])} delivered shipments came more than 8 hours after the purchase order date.`}
+  if(d.supplier_kpi&&d.supplier_kpi.rows){const tot=d.supplier_kpi.rows.reduce((a,r)=>[a[0]+r.values[2],a[1]+r.values.reduce((x,y)=>x+y,0)],[0,0]);$('kpi').textContent=`From SCO's SupplyShipmentCube: ${num(tot[0])} of ${num(tot[1])} delivered shipments arrived after the delivery date requested on the purchase order.`}
   if(!$('part').options.length)$('part').innerHTML=Object.keys(d.names).filter(k=>k.startsWith('PART')).sort().map(k=>`<option value="${esc(k)}">${esc(name(k))}</option>`).join('');
   $('todo').innerHTML=d.todo.map(t=>`<li><button><span class="verb ${t.verb}">${t.verb}</span><span>${esc(t.title)}</span></button></li>`).join('');
-  [...$('todo').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>show(i));if(d.todo.length)show(Math.min(first,d.todo.length-1));else $('detail').textContent='Nothing needs Sam today: every basket due can ship and no lot, truck or zone needs attention.';
-  $('board').innerHTML=[[num(k.units_that_can_ship),`of ${num(k.units_on_hand)} units in stock can ship`],[k.expiring_within_3_weeks_pct+'%','of stock expires within 3 weeks'],[k.late_orders,`late sales orders, ${k.late_orders_on_a_truck} already on a truck`],[usd(Object.values(k.revenue_by_product).reduce((a,b)=>a+b)),'ordered, all products']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  [...$('todo').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>show(i,1));if(d.todo.length)show(Math.min(first,d.todo.length-1));else $('detail').textContent='Nothing needs Sam today: every basket due can ship and no lot, truck or zone needs attention.';
+  $('board').innerHTML=[[num(k.units_that_can_ship),`of ${num(k.units_on_hand)} units in stock can ship`],[k.expiring_within_3_weeks_pct+'%','of stock expires within 3 weeks'],[k.late_orders,`late sales orders, ${k.late_orders_on_a_truck} already on a truck`],[usd(Object.values(k.revenue_by_product).reduce((a,b)=>a+b)),'order value, orders placed Nov 20 to Dec 11']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
   $('sup').innerHTML=table([['Supplier'],['On time','n'],['Late / delivered','n']],Object.entries(d.suppliers).sort((a,b)=>a[1].on_time_pct-b[1].on_time_pct).map(([id,s])=>[esc(name(id)),s.on_time_pct+'%',`${s.late} / ${s.shipments}`]));
   const top=Math.max(...Object.values(k.revenue_by_product));
-  $('rev').innerHTML=table([['Basket'],[''],['Orders','n']],Object.entries(k.revenue_by_product).map(([p,v])=>[esc(name(p)),`<div class="bar" style="width:${Math.round(110*v/top)}px"></div>`,usd(v)]))}
+  $('rev').innerHTML=table([['Basket'],[''],['Order value','n']],Object.entries(k.revenue_by_product).map(([p,v])=>[esc(name(p)),`<div class="bar" style="width:${Math.round(110*v/top)}px"></div>`,usd(v)]))}
 $('lotf').onsubmit=async e=>{e.preventDefault();const q=+$('qty').value,r=await fetch(`api/lots/next?product=${$('part').value}${q?'&qty='+q:''}&on=${D.on}`),j=await r.json();
   if(!r.ok){$('lotout').innerHTML=`<p>${esc(j.error)}</p>`;return}
   let h=j.lot?`<p><b>Lot ${esc(j.lot.lot.slice(0,8))}</b>: ${num(j.lot.qty)} units, expires ${day(j.lot.expires)}, last day it can ship ${day(j.lot.last_ship_day)}.</p>`:`<p>${esc(j.reason)}.</p>`;

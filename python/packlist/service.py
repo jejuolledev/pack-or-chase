@@ -102,7 +102,10 @@ def _plan(on):
 
 def today(on_text=""):
     on = _day(on_text, ON)
-    out, _, _ = _plan(on)
+    out, _, source = _plan(on)
+    if _synced_source(on) != source:
+        # The image is built without the weather service; the first visit re-syncs with the live feed.
+        sync_issues(str(on))
     state = issue_states()
     for t in out["todo"]:
         t["issue"] = issue_uid(on, t["verb"])
@@ -143,7 +146,7 @@ def next_lot(product, qty_text="", on_text=""):
 def supplier_kpi():
     """Late share per supplier, read from SCO's SupplyShipmentCube with MDX.
 
-    Same rule as the scorecard: delivered shipments, late = more than 8 hours after the
+    Same rule as the scorecard: delivered shipments, late = delivered after the
     date on the purchase order (the cube's actualVsRequestedDelivery dimension).
     """
     import iris
@@ -205,7 +208,17 @@ def sync_issues(on_text=""):
             "issueData": _issue_data(t, source)}
         res = json.loads(iris.cls("PackList.Setup").UpsertIssue(json.dumps(body)))
         done.append({"issue": body["uid"], "status": res.get("status", res.get("Status")), **({"message": res["Message"]} if "Message" in res else {})})
+    import iris as _iris
+    _iris.gref("^PackList").set(["synced", str(on)], source)
     return _dump({"on": on, "weather": source, "issues": done})
+
+
+def _synced_source(on):
+    try:
+        import iris
+        return iris.gref("^PackList").get(["synced", str(on)])
+    except Exception:
+        return None
 
 
 def close_issue(uid, note=""):
