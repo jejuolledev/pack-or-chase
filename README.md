@@ -1,13 +1,10 @@
-<!-- DRAFT, December 3, 2026. Lines marked [TODO] describe things that do not exist yet.
-     Before publishing: remove every [TODO], re-run every number, paste the same TL;DR on Open Exchange. -->
-
-# Monday Pack List
+# Pack or Chase
 
 ## TL;DR
 
-Sam runs the CrunchCo warehouse. On Monday, December 14, 2026, 202 gift baskets had to leave by the end of the day. This app tells him that 166 can be packed now and gives him the lots to pick. The other 36 are waiting for candy canes, and it shows which suppliers to call.
+Sam runs the CrunchCo warehouse. On Monday, December 14, 2026, 202 gift baskets had to leave by the end of the day. Pack or Chase tells him that 166 can be packed now and which lots to pick. The other 36 are waiting for candy canes, so it lists the trucks that carry them and the day each one is likely to arrive, based on that supplier's past deliveries.
 
-It runs on InterSystems Supply Chain Orchestrator. Late suppliers, expiring stock and damp air each end up as a line on one to-do list, and every line is an SCO issue with the records behind it.
+It runs inside InterSystems Supply Chain Orchestrator (SCO). The contest data is loaded into `SC_Data`, supplier lateness is a KPI on SCO's `SupplyShipmentCube`, and every line of the to-do list is an SCO issue that Sam closes from the first screen with a note.
 
 ![First screen](docs/first_screen.png)
 
@@ -15,24 +12,37 @@ It runs on InterSystems Supply Chain Orchestrator. Late suppliers, expiring stoc
 
 | | |
 |---|---|
-| Online demo, no install | [TODO] |
-| Video, 3 minutes | [TODO] |
-| Install | `git clone ... && cd monday-pack-list && ./setup.sh` [TODO] |
-| First screen | `http://localhost:52773/packlist/` [TODO] |
+| Install | `git clone https://github.com/<owner>/pack-or-chase && cd pack-or-chase && ./setup.sh` |
+| First screen | http://localhost:52773/packlist/index.html |
+| API documentation, generated from the routes | http://localhost:52773/packlist/docs.html |
+| Video | (link added after upload) |
+| Online demo | (link added once the InterSystems Developer Cloud deployment is running) |
 | Logic without Docker | `./scripts/fetch_dataset.sh && PYTHONPATH=python python3 -m packlist data/crunchco` |
+
+`setup.sh` builds one image on top of `intersystems/supplychainorchestrator-community:2026.1-1.7.3`, starts SCO, the web gateway and a small mock weather service, and waits until the API answers. On an Apple M-series laptop with the SCO image already pulled, a clean build took about 3 minutes. No `sudo` is needed on macOS. The build downloads the contest CSV files from the contest repository at a fixed commit, so the CSVs are not stored here.
+
+## What Sam does on Monday morning
+
+1. He opens the first screen. The top line says **PACK: 166 baskets can be packed now**, with a pick list that takes the oldest lot that can still ship.
+2. **CHASE** says 36 baskets are short of 63 candy canes and lists the trucks carrying them, each with its ETA and how many days overdue it is. It also offers two ways to share the stock that is left: earliest order first (166 baskets, $8,228) or the most valuable mix (170 baskets, $8,898).
+3. **CALL** lists 8 deliveries that are already as late as that supplier has ever been. Past data can no longer predict them, so someone has to phone.
+4. **PULL** shows 7,691 expired units still counted as stock, and 3,457 more that crossed the 3-week line over the weekend.
+5. **COVER** warns that damp air arrives on Friday evening, December 18, and names the storage zones and the units at risk.
+6. **BUY** lists the parts that run out before January 31 even if every open order arrives.
+7. When a line is handled, Sam types what he did and presses **Mark done in SCO**. The issue is closed in SCO with his note. Running the sync again keeps it closed.
 
 ## The four tasks
 
-| Task | What Sam gets | SCO features |
+| Task | Where | SCO features used |
 |---|---|---|
-| 1. Supplier on-time KPI | On-time rate per supplier, and an arrival date he can plan on for each truck | Analytics cube, Business KPI [TODO] |
-| 2. Next expiring lot | `GET /packlist/api/lots/next?product=PART004` returns the lot to use next and says why each earlier lot was skipped | REST API [TODO] |
-| 3. Humidity alerts | An issue when outside air would push a storage zone over 65% humidity | Data Integration, Business KPI, Issue Management [TODO] |
-| 4. Dashboard | One screen with the to-do list on top and the KPIs below | Business KPI, Dashboard [TODO] |
+| 1. Supplier on-time KPI | `SupplierLateDeliveries` KPI defined through SCO's KPI service on `SupplyShipmentCube` (delivered shipments, late = more than 8 hours after the purchase order date, broken down by supplier). The first screen shows the per-supplier table and the cube total. `GET /packlist/api/suppliers` also returns the same split against the supplier's own promise date. | Analytics cube, Business KPI |
+| 2. Next expiring lot | `GET /packlist/api/lots/next?product=PART004&qty=500&on=2026-12-14` returns the next lot, a pick list across lots when `qty` is given, and every skipped lot with its reason (`expired`, `expires within 3 weeks`, `empty`). Unknown product: 404. Bad date: 400. | REST API on SC_Data |
+| 3. Humidity alerts | The weather is read from a mock service in weather.gov's format (or live weather.gov with `WEATHER_URL=nws`), stored in `PackList_Data.WeatherHour`, turned into zone humidity from the dew point, and written as a `Humidity` issue. | Data integration, Issue management |
+| 4. Dashboard | `/packlist/index.html`: to-do list on top, then stock that can ship, share expiring within 3 weeks, late sales orders, revenue by product, supplier on-time table and the lot lookup. | Issues, KPI, REST |
 
 ## What we found in the data
 
-**Stock that cannot ship.** The warehouse holds 122,783 units. On December 14 only 49,666 of them can go into a basket, because the rest has expired or expires within three weeks. Three parts sit above their reorder line when you count everything and below it when you count what can ship:
+**Stock that cannot ship.** The warehouse holds 122,783 units. On December 14 only 49,666 can go into a basket; the rest has expired or expires within three weeks. Three parts look fine against their reorder line until you count only what can ship:
 
 | Part | On hand | Reorder at | Can ship |
 |---|---:|---:|---:|
@@ -40,63 +50,75 @@ It runs on InterSystems Supply Chain Orchestrator. Late suppliers, expiring stoc
 | Gingerbread House Kit | 1,596 | 950 | 480 |
 | Dark Chocolate Santas | 970 | 620 | 380 |
 
-**Stock changes over the weekend.** Between Friday and Monday, 3,457 more units came within three weeks of their date. A list printed on Friday afternoon is already wrong, so the app plans for the day Sam is working, not the day the data was saved.
+**Two ways to count "late".** Against the date on the purchase order, Prairie Crunch Snacks was on time 59.6% of the time and Ribbon & Box Packaging 97.4%. Against the supplier's own promise date, all six fall between 55.6% and 67.0%, which does not help Sam decide whom to call. The KPI uses the purchase order date.
 
-**Two ways to count "late".** Measured against the date on the purchase order, Prairie Crunch Snacks delivers on time 59.6% of the time and Ribbon & Box Packaging 97.4%. Measured against the supplier's own promise on the shipment, all six fall between 55.6% and 67.0%, so that number does not help Sam choose whom to call. The KPI uses the purchase order date.
+**Planning on ETA alone misses.** For each truck, the app plans on its ETA plus the delay that covered 8 of 10 past deliveries from that supplier. We checked this on the 548 shipments sent from November 30 to December 4, learning only from deliveries received before November 30. 397 arrived by the planned day; 314 arrived by their ETA.
 
-**Outdoor humidity is a poor alarm in winter.** We took the hourly weather recorded at Harrisburg International Airport in December 2025. Outdoor humidity went over 65% on 30 of 31 days. Cold air holds little water, and most of that air turns dry once it warms up inside. The app uses the dew point to work out the humidity the same air would have at each zone's temperature. For an aisle kept at 50 °F, that leaves 3 days.
+**Outdoor humidity is a poor winter alarm.** With the hourly weather recorded at Harrisburg International Airport in December 2025, outdoor humidity went over 65% on 30 of 31 days. Cold air holds little water and dries out as it warms indoors, so the app uses the dew point to compute the humidity the same air would have at each zone's temperature. For an aisle kept at 50 °F, that leaves 3 days.
 
 ## How it decides
 
-There is no language model in the decisions. The rules are short enough to read in [`python/packlist`](python/packlist).
+No language model is involved in the decisions. The rules are short and live in [`python/packlist`](python/packlist).
 
 1. A lot can ship if it has more than 21 days left. Lots that expire first are used first.
-2. Baskets that had to leave by today are packed in order of their requested ship date. Sam can also see the mix that would bring in the most money ($8,898 against $8,228) and choose that one.
-3. A truck's arrival date is its ETA plus the delay that covered 8 of 10 past deliveries from that supplier. We checked this on 548 shipments sent from November 30 to December 4, using only earlier deliveries to set the delays. The planned date held for 397 of them, and the ETA alone held for 314.
-4. If a truck is already as late as that supplier has ever been, the app stops guessing and puts it under CALL.
-5. For each truck that carries a missing part, the app works out how many waiting baskets that truck alone would free. Sam calls the top of that list first.
+2. Baskets due by today are packed in order of their requested ship date. Sam can pick the most valuable mix instead.
+3. A truck's planned arrival is its ETA plus the supplier's 80th-percentile delay. If the truck is already as late as that supplier has ever been, it goes under CALL.
+4. A storage zone is at risk when outside air, warmed to the zone's temperature, would be above 65% relative humidity for 2 hours or more.
 
 ## Architecture
 
 ```
-contest CSVs --setup.sh--> SC_Data tables --SQL--> packlist (Embedded Python) --> /packlist/api --> first screen
-weather.gov or recorded hours --> Business Service --> zone humidity table ---^         |
-SC_Data cubes --> Business KPIs --> SCO issues <----------------------------------------+
-                                        +--> analysis process --> scenarios (the options Sam picks from)
+contest CSVs --(Embedded Python loader)--> SC_Data tables --> SupplyShipmentCube --> SCO KPIs
+weather mock / weather.gov --> PackList_Data.WeatherHour --+
+SC_Data --(packlist, Embedded Python)-----------------------+--> to-do list --> SCO issues (SC_Data.Issue)
+                                                                      |
+              /packlist/api (PackList.REST) <-------------------------+--> /packlist/index.html
+              /packlist/api/openapi.json, generated from the route table --> /packlist/docs.html
 ```
 
-[TODO: redraw once the container version runs.]
+`PackList.REST` only routes requests. The work is done in Python inside IRIS (`packlist.service`), which reads `SC_Data` with SQL and calls SCO's issue and KPI classes through `PackList.Setup`.
 
 ## Extra dataset
 
-CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/README.md) adds recorded weather, which is real, and three storage zones, which we made up.
+CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/README.md) adds recorded hourly weather for December 2025 (real, from the Iowa Environmental Mesonet ASOS archive) and three storage zones with their temperatures (made up; replace them with the real layout).
 
 ## Assumptions
 
-- Stock and orders are as of December 11, 2026, the date given by the contest. Nothing that arrived over the weekend is counted.
+- Stock and orders are as of December 11, 2026, the date given by the contest. Sam plans for Monday, December 14.
 - New deliveries are treated as fresh, because inbound shipments carry no expiry date.
 - The zone humidity is an upper bound: it assumes outside air fills the zone.
+- The demo web application allows unauthenticated access so judges can click through without a password. Do not deploy it this way with real data.
+- SCO keeps 128 characters of issue description and 512 of issue data, so each issue holds the summary and points back to `/packlist/api/today` for the full records.
 
 ## Bonuses
 
-| Bonus | Where to look | Status |
+| Bonus Title | Proof | Added |
 |---|---|---|
-| Build Your Own Dataset | `data_ext/` | Files ready, loading [TODO] |
-| Embedded Python | `python/packlist` called from ObjectScript | [TODO] |
-| Docker | `docker-compose.yml` | [TODO] |
-| IPM package | `module.xml` | [TODO] |
-| Business Intelligence visualization | Supplier and stock cubes on the dashboard | [TODO] |
-| Community idea [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) | `/packlist/docs`, API documentation built from the REST routes | [TODO] |
-| Online demo, video, articles | Links in "For judges" | [TODO] |
+| Build Your Own Dataset | [`data_ext/`](data_ext/README.md): recorded weather and storage zones, used for task 3 | + |
+| Business Intelligence Visualization | | |
+| Embedded Python | [`python/packlist`](python/packlist) runs inside IRIS: CSV to `SC_Data` loader, planning, lots, issues (`PackList.Setup.Py`) | + |
+| Docker Container Usage | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`setup.sh`](setup.sh) | + |
+| IPM Package Deployment | [`module.xml`](module.xml). In an SCO instance with IPM: `zpm "load /path/to/pack-or-chase"`. Check: `zpm "list"` shows `pack-or-chase`, and `/packlist/api/openapi.json` answers | + |
+| Online Demo | (link added once deployed) | |
+| Implement an InterSystems Community Idea | [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `/packlist/api/openapi.json` is built from the `UrlMap` and method comments at request time, and `/packlist/docs.html` lets Sam's IT person try each call | + |
+| Find a bug in Supply Chain Orchestrator | | |
+| Complete the Survey | | |
+| First Article on Developer Community | (link added after publishing) | |
+| Second Article on Developer Community | (link added after publishing) | |
+| Video | (link added after upload) | |
 
 ## Tests
 
-`python3 -m unittest discover -s tests`. Several tests recount the answer from the raw CSV files without using the app's own code.
+```
+python3 -m unittest discover -s tests
+```
+
+Several tests recount the answer from the raw CSV files without using the app's own code. Inside the container, the plan built from `SC_Data` was compared field by field with the plan built from the CSV files, and they matched.
 
 ## How it was made
 
-Claude Code wrote much of the code. [TODO: one sentence from Jungkil on what he decided and what he changed.]
+Jungkil Bae decided what to build and checked the results. Claude Code wrote much of the code.
 
 ## License
 
-MIT [TODO: add the file]. The contest dataset is downloaded from its own repository and is not included here.
+MIT, see [LICENSE](LICENSE). The contest dataset is downloaded from its own repository and is not included here.
