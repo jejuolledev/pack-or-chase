@@ -1,4 +1,4 @@
-data/
+/data/
 __pycache__/
 .pytest_cache/
 .env
@@ -6,3 +6,4 @@ __pycache__/
 _internal/
 external/
 web/__pycache__/
+webgateway/durable/
