@@ -88,7 +88,7 @@ ClassMethod CloseIssue(uid As %String, note As %String) As %String
 {
     do ..FakeHttp()
     set res = ##class(SC.Core.API.Data.IssueApiImpl).UpdateIssue(uid,
-        {"status":"closed","resolutionType":"manual","resolutionNote":(note),"resolutionUser":($username)})
+        {"status":"closed","resolutionType":"manual","resolutionNote":(note),"resolutionUser":($select($username="UnknownUser":"Pack or Chase screen",1:$username))})
     return ..AsJSON(res)
 }
 
