@@ -1,0 +1,7 @@
+_internal
+data
+.git
+docs/*.png
+tests
+__pycache__
+*.pyc

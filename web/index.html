@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack or Chase</title>
+<style>
+:root{--ink:#1b2430;--soft:#526070;--line:#cfd5db;--paper:#fff;--floor:#e6e9ec;--go:#1f7a4d;--stop:#b23a10;--warn:#7a5b00;--tape:#f2c230;--pick:#e3eef7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+h1{font:700 34px/1.1 "Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;margin:0;border-left:8px solid var(--tape);padding-left:10px}h2{font-size:21px;margin:0 0 6px}h3{font-size:15px;margin:22px 0 8px}
+header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+header p,.why,.note{color:var(--soft);margin:0}
+.desk{display:grid;grid-template-columns:minmax(300px,5fr) 7fr;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+.todo{list-style:none;margin:0;padding:0;border-right:1px solid var(--line)}
+.todo li+li{border-top:1px solid var(--line)}
+.todo button{display:grid;grid-template-columns:70px 1fr;gap:10px;width:100%;min-height:64px;padding:13px 16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.todo button:hover{background:#f6f8f5}
+.todo button[aria-current=true]{background:var(--pick)}
+button:focus-visible{outline:3px solid var(--go);outline-offset:-3px}
+.verb{font:700 19px/1 "Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.02em;padding-top:2px}
+.PACK{color:var(--go)}.CHASE,.CALL,.PULL{color:var(--stop)}.COVER,.BUY{color:var(--warn)}
+#detail{padding:20px 24px 24px;min-width:0}
+.scroll{overflow:auto;max-height:330px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:#f6f8f5;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.board{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+.board>div{padding:15px 18px;border-left:1px solid var(--line)}.board>div:first-child{border:0}
+.board b{display:block;font-size:27px;line-height:1.2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:4px}
+.two>section{min-width:0}.two table{background:var(--paper);border:1px solid var(--line)}
+.bar{height:9px;background:var(--go)}
+.state{display:inline-block;font-size:13px;padding:1px 7px;border-radius:3px;background:#eef1f4;color:var(--soft)}
+.state.closed{background:#e1f0e7;color:var(--go)}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+.act button,.lot button{font:inherit;padding:8px 14px;border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:#fff;cursor:pointer;min-height:40px}
+.act input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:4px;min-width:240px;flex:1}
+.lot{margin-top:22px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.lot form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.lot label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
+.lot select,.lot input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:4px}
+footer{margin-top:26px;color:var(--soft);font-size:14px}footer a{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:820px){.desk,.two{grid-template-columns:minmax(0,1fr)}.todo{border-right:0;border-bottom:1px solid var(--line)}.board{grid-template-columns:1fr 1fr}.board>div:nth-child(odd){border-left:0}.board>div:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Pack or Chase</h1><p>Which gift baskets ship today, and which truck to chase for the rest.</p></div><p id="when"></p></header>
+<div class="desk"><ul class="todo" id="todo"></ul><section id="detail" aria-live="polite">Loading today's list.</section></div>
+<div class="board" id="board"></div>
+<div class="two"><section><h3>Supplier deliveries on time</h3><div id="sup"></div><p class="note" id="kpi"></p></section><section><h3>Revenue by product</h3><div id="rev"></div></section></div>
+<section class="lot"><h3 style="margin-top:0">Which lot goes out next?</h3>
+<form id="lotf"><label>Part<select id="part"></select></label><label>Units needed<input id="qty" type="number" min="0" step="1" value="0" style="width:120px"></label><button>Find the lot</button></form><div id="lotout" aria-live="polite"></div></section>
+<footer>Every line above is an issue in Supply Chain Orchestrator. <a href="docs.html">API documentation</a> and the raw <a href="api/openapi.json">openapi.json</a>.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=n=>Number(n).toLocaleString('en-US');
+const usd=n=>'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const day=s=>new Date(s.slice(0,10)+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const hour=s=>new Date(s.replace(' ','T')).toLocaleTimeString('en-US',{hour:'numeric'});
+let D;
+const name=id=>D.names[id]||id;
+function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.map(h=>`<th class="${h[1]||''}">${h[0]}</th>`).join('')+'</tr></thead><tbody>'+
+  rows.map(r=>'<tr>'+r.map((c,i)=>`<td class="${head[i][1]||''}">${c}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>'}
+const load=o=>Object.entries(o).map(([p,q])=>num(q)+' '+esc(name(p))).join('<br>');
+function detail(t){
+  let h=`<h2>${esc(t.title)}</h2><p class="why">${esc(t.why)}</p>`;
+  if(t.verb==='PACK')h+='<h3>Pick list, oldest usable lot first</h3>'+table([['Part'],['Lot'],['Take','n']],t.pick_list.map(p=>[esc(name(p.product)),esc(p.lot.slice(0,8)),num(p.qty)]));
+  if(t.calls)h+='<h3>Who to call first</h3>'+table([['Supplier'],['On the truck'],['ETA'],['Baskets it frees','n']],t.calls.slice(0,3).map(c=>[esc(name(c.supplier)),load(c.carries),day(c.eta)+(c.days_overdue?`<br>${c.days_overdue} days overdue`:''),c.frees]));
+  if(t.options)h+='<h3>Two ways to share what is left</h3>'+table([['Option'],['Baskets today','n'],['Order value','n']],t.options.map(o=>[esc(o.name)+(o.recommended?' (suggested)':''),o.baskets,usd(o.value)]));
+  if(t.deliveries)h+='<h3>Ask these suppliers for a new date</h3>'+table([['Supplier'],['On the truck'],['Was due']],t.deliveries.map(d=>[esc(name(d.supplier)),load(d.carries),day(d.eta)]));
+  if(t.verb==='COVER')h+=`<h3>Zones, earliest first</h3>`+table([['Zone'],['Over the limit from'],['Hours','n'],['Peak','n']],t.zones.map(z=>[esc(z.name),day(z.starts)+', '+hour(z.starts),z.hours,z.peak_rh+'%']))+`<p>${num(t.units_at_risk)} units that can still ship are stored there.</p>`+(D.weather==='recorded'?'<p class="note">Weather shown: hours recorded in December 2025 at Harrisburg airport, replayed on this calendar. Storage zones are sample data.</p>':'');
+  if(t.parts)h+='<h3>First day short</h3>'+table([['Part'],['From'],['Short by end of January','n']],Object.entries(t.parts).map(([p,g])=>[esc(name(p)),day(g.first_gap),num(g.short)]));
+  if(t.verb==='PULL'&&D.blind_spots.length)h+='<h3>Parts the stock count makes look safe</h3>'+table([['Part'],['On hand','n'],['Reorder at','n'],['Can ship','n']],D.blind_spots.map(b=>[esc(name(b.product)),num(b.on_hand),num(b.reorder_at),num(b.can_ship)]));
+  h+=`<p class="note" style="margin-top:14px">${t.records.length} source records behind this line. SCO issue <code>${esc(t.issue||'')}</code> <span class="state ${esc(t.issue_status)}">${esc(t.issue_status)}</span></p>`;
+  if(t.issue&&t.issue_status!=='closed')h+=`<form class="act" onsubmit="return done(event,'${esc(t.issue)}')"><input id="note" aria-label="Note for the issue" placeholder="What you did, for example: called Cocoa Ridge, truck at 2 pm"><button>Mark done in SCO</button></form>`;
+  return h}
+async function done(e,uid){e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='Saving';
+  const r=await fetch(`api/issues/${encodeURIComponent(uid)}/close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:$('note').value})});
+  if(!r.ok){b.disabled=false;b.textContent='Mark done in SCO';alert('The issue was not closed (HTTP '+r.status+'). Try again.');return false}
+  const t=D.todo.find(x=>x.issue===uid);t.issue_status='closed';draw(D,D.todo.indexOf(t));return false}
+function show(i){[...$('todo').querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-current',n===i));$('detail').innerHTML=detail(D.todo[i])}
+function draw(d,first=1){D=d;const k=d.kpis;
+  $('when').textContent=`Plan for ${day(d.on)}. Stock and orders as of ${day(d.as_of)}. Weather: ${({mock:'mock feed',live:'weather.gov',recorded:'recorded hours'})[d.weather]||d.weather}.`;
+  if(d.supplier_kpi&&d.supplier_kpi.rows){const tot=d.supplier_kpi.rows.reduce((a,r)=>[a[0]+r.values[2],a[1]+r.values.reduce((x,y)=>x+y,0)],[0,0]);$('kpi').textContent=`From SCO's SupplyShipmentCube: ${num(tot[0])} of ${num(tot[1])} delivered shipments came more than 8 hours after the purchase order date.`}
+  if(!$('part').options.length)$('part').innerHTML=Object.keys(d.names).filter(k=>k.startsWith('PART')).sort().map(k=>`<option value="${esc(k)}">${esc(name(k))}</option>`).join('');
+  $('todo').innerHTML=d.todo.map(t=>`<li><button><span class="verb ${t.verb}">${t.verb}</span><span>${esc(t.title)}</span></button></li>`).join('');
+  [...$('todo').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>show(i));show(Math.min(first,d.todo.length-1));
+  $('board').innerHTML=[[num(k.units_that_can_ship),`of ${num(k.units_on_hand)} units in stock can ship`],[k.expiring_within_3_weeks_pct+'%','of stock expires within 3 weeks'],[k.late_orders,`late sales orders, ${k.late_orders_on_a_truck} already on a truck`],[usd(Object.values(k.revenue_by_product).reduce((a,b)=>a+b)),'ordered, all products']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  $('sup').innerHTML=table([['Supplier'],['On time','n'],['Late / delivered','n']],Object.entries(d.suppliers).sort((a,b)=>a[1].on_time_pct-b[1].on_time_pct).map(([id,s])=>[esc(name(id)),s.on_time_pct+'%',`${s.late} / ${s.shipments}`]));
+  const top=Math.max(...Object.values(k.revenue_by_product));
+  $('rev').innerHTML=table([['Basket'],[''],['Orders','n']],Object.entries(k.revenue_by_product).map(([p,v])=>[esc(name(p)),`<div class="bar" style="width:${Math.round(110*v/top)}px"></div>`,usd(v)]))}
+$('lotf').onsubmit=async e=>{e.preventDefault();const q=+$('qty').value,r=await fetch(`api/lots/next?product=${$('part').value}${q?'&qty='+q:''}&on=${D.on}`),j=await r.json();
+  if(!r.ok){$('lotout').innerHTML=`<p>${esc(j.error)}</p>`;return}
+  let h=j.lot?`<p><b>Lot ${esc(j.lot.lot.slice(0,8))}</b>: ${num(j.lot.qty)} units, expires ${day(j.lot.expires)}, last day it can ship ${day(j.lot.last_ship_day)}.</p>`:`<p>${esc(j.reason)}.</p>`;
+  if(j.pick)h+=table([['Lot'],['Take','n'],['Expires']],j.pick.map(p=>[esc(p.lot.slice(0,8)),num(p.take),day(p.expires)]))+(j.short?`<p>Still short by ${num(j.short)} units.</p>`:'');
+  if(j.skipped.length)h+='<h3>Passed over</h3>'+table([['Lot'],['Units','n'],['Expires'],['Why']],j.skipped.map(s=>[esc(s.lot.slice(0,8)),num(s.qty),day(s.expires),esc(s.reason)]));
+  $('lotout').innerHTML=h};
+if(window.PACKLIST)draw(window.PACKLIST);
+else fetch('api/today').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>draw(d)).catch(e=>{$('detail').textContent=`Today's list did not load (${e}). Check that the container is healthy, then reload.`});
+</script>
+</body>
+</html>

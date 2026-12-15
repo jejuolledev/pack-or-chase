@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack or Chase API</title>
+<style>
+:root{--ink:#1b2430;--soft:#526070;--line:#cfd5db;--floor:#e6e9ec;--tape:#f2c230}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 20px 48px}
+h1{font:700 32px/1.1 "Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;margin:0 0 6px;border-left:8px solid var(--tape);padding-left:10px}
+.op{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-top:14px}
+.op h2{font-size:17px;margin:0;display:flex;gap:10px;align-items:baseline}
+.m{font:700 14px/1 "Avenir Next Condensed","Arial Narrow",sans-serif;padding:3px 7px;border-radius:3px;background:#e3eef7}
+.m.post{background:#fbeccf}
+p{margin:8px 0;color:var(--soft)}label{display:inline-grid;gap:2px;margin:0 10px 8px 0;font-size:14px;color:var(--soft)}
+input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:4px}
+button{font:inherit;padding:7px 14px;border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:#fff;cursor:pointer}
+pre{background:#f4f6f8;border:1px solid var(--line);padding:10px;overflow:auto;max-height:320px;font-size:13px;white-space:pre-wrap}
+a{color:var(--ink)}
+</style>
+</head>
+<body><main>
+<h1>Pack or Chase API</h1>
+<p>This page reads <a href="api/openapi.json">openapi.json</a>, which the server builds from its own route table each time it is asked. Add a route in <code>PackList.REST</code> and it shows up here. <a href="index.html">Back to the first screen</a>.</p>
+<div id="ops">Loading the API description.</div>
+</main>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ex={product:'PART004',qty:'500',on:'2026-12-14',uid:'PL-20261214-PULL'};
+fetch('api/openapi.json').then(r=>r.json()).then(spec=>{
+  let i=0;document.getElementById('ops').innerHTML=Object.entries(spec.paths).flatMap(([path,ops])=>Object.entries(ops).map(([verb,op])=>{
+    const id='op'+(i++),ps=op.parameters||[];
+    return `<section class="op" id="${id}" data-path="${esc(path)}" data-verb="${verb}"><h2><span class="m ${verb}">${verb.toUpperCase()}</span><code>${esc(spec.servers[0].url+path)}</code></h2><p>${esc(op.description)}</p>
+    <form onsubmit="return run(event,'${id}')">${ps.map(p=>`<label>${esc(p.name)}${p.required?' (required)':''}<input name="${esc(p.name)}" data-in="${p.in}" value="${verb==='get'||p.in==='path'?esc(ex[p.name]||''):''}"></label>`).join('')}<button>${verb==='get'?'Try it':'Send'}</button></form><pre hidden></pre></section>`}).join('')).join('')})
+.catch(()=>{document.getElementById('ops').textContent='openapi.json did not load. Check that the container is running.'});
+async function run(e,id){e.preventDefault();const s=document.getElementById(id),verb=s.dataset.verb;let path=s.dataset.path;const q=new URLSearchParams();
+  for(const inp of s.querySelectorAll('input')){if(inp.dataset.in==='path')path=path.replace('{'+inp.name+'}',encodeURIComponent(inp.value));else if(inp.value)q.set(inp.name,inp.value)}
+  const url='api'+path+(q.toString()?'?'+q:''),r=await fetch(url,{method:verb.toUpperCase()}),t=await r.text(),pre=s.querySelector('pre');
+  let body=t;try{body=JSON.stringify(JSON.parse(t),null,1)}catch{}pre.hidden=false;pre.textContent=`${verb.toUpperCase()} ${url}  ->  HTTP ${r.status}\n\n${body.slice(0,6000)}`;return false}
+</script>
+</body></html>

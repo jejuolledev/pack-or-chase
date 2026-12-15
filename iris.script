@@ -1,0 +1,8 @@
+zn "%SYS"
+do ##class(Security.Users).UnExpireUserPasswords("*")
+set sc = $system.OBJ.Load("/tmp/zpm.xml", "ck") if 'sc { do $system.OBJ.DisplayError(sc) do $system.Process.Terminate(, 1) }
+zpm "enable -map -globally"
+zn "SC"
+zpm "load /home/irisowner/app -v"
+if '$get(^PackList("installed")) { write !,"Install did not finish",! do $system.Process.Terminate(, 1) }
+halt

@@ -1,0 +1,34 @@
+services:
+  sco:
+    build: .
+    image: pack-or-chase:latest
+    hostname: sco
+    ports:
+      - "1972:1972"
+    environment:
+      # mock = the weather container below; set to nws for live weather.gov; leave empty for the recorded file
+      - WEATHER_URL=http://weather:8080
+    depends_on:
+      - weather
+
+  webgateway:
+    image: containers.intersystems.com/intersystems/webgateway:2026.1
+    init: true
+    hostname: webgateway
+    ports:
+      - "52773:80"
+    environment:
+      - ISC_DATA_DIRECTORY=/webgateway-shared/durable
+      - ISC_CSP_CONF_FILE=/webgateway-shared/CSP.conf
+      - ISC_CSP_INI_FILE=/webgateway-shared/CSP.ini
+    volumes:
+      - ./webgateway:/webgateway-shared
+    depends_on:
+      - sco
+
+  weather:
+    image: python:3.12-alpine
+    command: ["python", "/srv/server.py"]
+    volumes:
+      - ./weather/server.py:/srv/server.py:ro
+      - ./data_ext:/data:ro

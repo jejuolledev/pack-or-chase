@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="pack-or-chase.ZPM">
+    <Module>
+      <Name>pack-or-chase</Name>
+      <Version>1.0.0</Version>
+      <Description>Pack or Chase: which gift baskets ship today, which truck to chase for the rest, on InterSystems Supply Chain Orchestrator.</Description>
+      <Keywords>supply chain orchestrator,warehouse,embedded python,rest</Keywords>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <Resource Name="PackList.PKG"/>
+      <Invoke Class="PackList.Setup" Method="Install" Phase="Activate" When="After">
+        <Arg>${root}</Arg>
+      </Invoke>
+    </Module>
+  </Document>
+</Export>
