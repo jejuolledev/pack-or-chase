@@ -47,7 +47,7 @@ def main():
             "suppliers": suppliers.scorecard(w.receipts), "blind_spots": kpis.reorder_blind_spots(w, a.on),
             "names": {**w.names, **w.supplier_names}}, default=str, indent=1))
         return
-    print(f"Monday Pack List for {a.on:%A, %B %d, %Y} (data up to {a.as_of:%B %d})\n")
+    print(f"Pack or Chase for {a.on:%A, %B %d, %Y} (data up to {a.as_of:%B %d})\n")
     for t in todo:
         print(f"{t['verb']:<6}{t['title']}\n      {t['why']}")
         if "value" in t:
