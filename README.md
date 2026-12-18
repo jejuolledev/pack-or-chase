@@ -16,7 +16,6 @@ It runs inside InterSystems Supply Chain Orchestrator (SCO). The contest data is
 | First screen | http://localhost:52773/packlist/index.html |
 | API documentation, generated from the routes | http://localhost:52773/packlist/docs.html |
 | Video | https://youtu.be/1WoFFWchWTs |
-| Online demo | (link added once the InterSystems Developer Cloud deployment is running) |
 | Windows without `sh` | `docker compose up -d --build`, then open the first screen after about a minute |
 | Logic without Docker | `./scripts/fetch_dataset.sh && PYTHONPATH=python python3 -m packlist data/crunchco` |
 
@@ -100,7 +99,6 @@ CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/R
 | Embedded Python | [`python/packlist`](python/packlist) runs inside IRIS: CSV to `SC_Data` loader, planning, lots, issues (`PackList.Setup.Py`) | + |
 | Docker Container Usage | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`setup.sh`](setup.sh) | + |
 | IPM Package Deployment | [`module.xml`](module.xml). In an SCO instance with IPM: `zpm "load /path/to/pack-or-chase"`. Check: `zpm "list"` shows `pack-or-chase`, and `/packlist/api/openapi.json` answers. After the Open Exchange release: `zpm "install pack-or-chase"` | + |
-| Online Demo | (link added once deployed) | |
 | Implement an InterSystems Community Idea | [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `/packlist/api/openapi.json` is built from the `UrlMap` and method comments at request time, and `/packlist/docs.html` lets Sam's IT person try each call | + |
 | Find a bug in Supply Chain Orchestrator | | |
 | Complete the Survey | | |
