@@ -12,7 +12,7 @@ It runs inside InterSystems Supply Chain Orchestrator (SCO). The contest data is
 
 | | |
 |---|---|
-| Install | `git clone https://github.com/<owner>/pack-or-chase && cd pack-or-chase && ./setup.sh` |
+| Install | `git clone https://github.com/jejuolledev/pack-or-chase && cd pack-or-chase && ./setup.sh` |
 | First screen | http://localhost:52773/packlist/index.html |
 | API documentation, generated from the routes | http://localhost:52773/packlist/docs.html |
 | Video | (link added after upload) |
