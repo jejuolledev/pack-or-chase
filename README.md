@@ -101,7 +101,7 @@ CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/R
 | IPM Package Deployment | [`module.xml`](module.xml). In an SCO instance with IPM: `zpm "load /path/to/pack-or-chase"`. Check: `zpm "list"` shows `pack-or-chase`, and `/packlist/api/openapi.json` answers. After the Open Exchange release: `zpm "install pack-or-chase"` | + |
 | Implement an InterSystems Community Idea | [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `/packlist/api/openapi.json` is built from the `UrlMap` and method comments at request time, and `/packlist/docs.html` lets Sam's IT person try each call | + |
 | Find a bug in Supply Chain Orchestrator | | |
-| Complete the Survey | | |
+| Complete the Survey | Submitted on December 19, 2026 | + |
 | First Article on Developer Community | https://community.intersystems.com/post/outdoor-humidity-flagged-30-31-december-days-damp-dew-point-flagged-3 | + |
 | Second Article on Developer Community | https://community.intersystems.com/post/6-sco-issues-and-2-kpis-created-install-time-embedded-python-what-broke-and-how-i-fixed-it | + |
 | Video | https://youtu.be/1WoFFWchWTs | + |
