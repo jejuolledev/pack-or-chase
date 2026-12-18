@@ -104,8 +104,8 @@ CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/R
 | Implement an InterSystems Community Idea | [DPI-I-767 Automatically Expose Interactive API Documentation](https://ideas.intersystems.com/ideas/DPI-I-767): `/packlist/api/openapi.json` is built from the `UrlMap` and method comments at request time, and `/packlist/docs.html` lets Sam's IT person try each call | + |
 | Find a bug in Supply Chain Orchestrator | | |
 | Complete the Survey | | |
-| First Article on Developer Community | (link added after publishing) | |
-| Second Article on Developer Community | (link added after publishing) | |
+| First Article on Developer Community | https://community.intersystems.com/post/outdoor-humidity-flagged-30-31-december-days-damp-dew-point-flagged-3 | + |
+| Second Article on Developer Community | https://community.intersystems.com/post/6-sco-issues-and-2-kpis-created-install-time-embedded-python-what-broke-and-how-i-fixed-it | + |
 | Video | https://youtu.be/1WoFFWchWTs | + |
 
 ## Tests
