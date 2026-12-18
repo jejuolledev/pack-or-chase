@@ -15,7 +15,7 @@ It runs inside InterSystems Supply Chain Orchestrator (SCO). The contest data is
 | Install | `git clone https://github.com/jejuolledev/pack-or-chase && cd pack-or-chase && ./setup.sh` |
 | First screen | http://localhost:52773/packlist/index.html |
 | API documentation, generated from the routes | http://localhost:52773/packlist/docs.html |
-| Video | (link added after upload) |
+| Video | https://youtu.be/1WoFFWchWTs |
 | Online demo | (link added once the InterSystems Developer Cloud deployment is running) |
 | Windows without `sh` | `docker compose up -d --build`, then open the first screen after about a minute |
 | Logic without Docker | `./scripts/fetch_dataset.sh && PYTHONPATH=python python3 -m packlist data/crunchco` |
@@ -106,7 +106,7 @@ CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/R
 | Complete the Survey | | |
 | First Article on Developer Community | (link added after publishing) | |
 | Second Article on Developer Community | (link added after publishing) | |
-| Video | (link added after upload) | |
+| Video | https://youtu.be/1WoFFWchWTs | + |
 
 ## Tests
 
