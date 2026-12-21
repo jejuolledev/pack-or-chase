@@ -2,7 +2,7 @@
 
 `PackOrChase_WhomToCall.twb` is a Tableau Desktop workbook that reads SCO directly over JDBC. It has one dashboard, **Whom to call**:
 
-- **Late by supplier** (left): delivered shipments per supplier, split into late (arrived after the requested time) and on time. Click a bar to filter the list.
+- **Late by supplier** (left): delivered shipments per supplier, split into late (blue, arrived after the requested time) and on time (orange). Golden Oven Bakery and Prairie Crunch Snacks have the most late shipments. Click a bar to filter the list.
 - **Late shipments** (right): the late shipments for the chosen supplier, with requested and actual arrival and hours late. The Supplier dropdown does the same filtering.
 
 Sam picks the supplier with the longest late bar, opens its late shipments, and calls about the worst ones first.
