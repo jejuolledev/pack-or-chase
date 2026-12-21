@@ -1,0 +1,4 @@
+services:
+  sco:
+    ports:
+      - "1972:1972"

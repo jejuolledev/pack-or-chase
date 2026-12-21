@@ -95,7 +95,7 @@ CrunchCo's files have no humidity and no storage layout. [`data_ext`](data_ext/R
 | Bonus Title | Proof | Added |
 |---|---|---|
 | Build Your Own Dataset | [`data_ext/`](data_ext/README.md): recorded weather and storage zones, used for task 3 | + |
-| Business Intelligence Visualization | | |
+| Business Intelligence Visualization | [`bi/`](bi/README.md): Tableau workbook on live SCO data over JDBC. Dashboard "Whom to call": late vs on-time shipments per supplier, click a supplier to list its late shipments with hours late | + |
 | Embedded Python | [`python/packlist`](python/packlist) runs inside IRIS: CSV to `SC_Data` loader, planning, lots, issues (`PackList.Setup.Py`) | + |
 | Docker Container Usage | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`setup.sh`](setup.sh) | + |
 | IPM Package Deployment | [`module.xml`](module.xml). In an SCO instance with IPM: `zpm "load /path/to/pack-or-chase"`. Check: `zpm "list"` shows `pack-or-chase`, and `/packlist/api/openapi.json` answers. After the Open Exchange release: `zpm "install pack-or-chase"` | + |
